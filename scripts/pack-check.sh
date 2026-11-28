@@ -15,6 +15,7 @@ command -v bun >/dev/null 2>&1 || die "bun not found"
 [ -d dist ] || die "dist/ is missing; build first"
 
 name="$(bun -e 'console.log(require("./package.json").name)')"
+subpaths="$(bun -e 'console.log(JSON.stringify(Object.keys(require("./package.json").exports).map((k) => k.slice(1))))')"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -29,7 +30,8 @@ printf '{ "name": "consumer", "private": true, "type": "module" }\n' > package.j
 bun add "$tarball" >/dev/null
 
 # Importing the bare name exercises the "exports" map, not a file path.
-script="const m = await import(\"$name\"); if (Object.keys(m).length === 0) throw new Error(\"no exports\");"
+# Every entry in the "exports" map, by its bare name.
+script="for (const sub of $subpaths) { const m = await import(\"$name\" + sub); if (Object.keys(m).length === 0) throw new Error(\"no exports in $name\" + sub); }"
 
 say "Importing under Bun"
 bun -e "$script"
