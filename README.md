@@ -1,55 +1,64 @@
-# @grml/lib-template
+# fishhook-ant
 
-A template for an ESM TypeScript library: strict `tsc` to `dist/`, ESLint,
-TypeDoc, commitlint, git-cliff and lefthook.
+![Fishhook ant logo](./assets/logo.png)
 
-Bun comes first: it is the package manager (`bun.lock`; there is no
-`package-lock.json`) and the main runtime. Node is a supported runtime too, so
-the same tests run under both.
+Checks that a webhook delivery was signed by its sender, over the raw body, before your handler sees it. Presets for Standard Webhooks, Stripe, Slack, Discord, GitHub, Shopify and Linear; any other sender that signs with HMAC-SHA256 or Ed25519 can be described as a scheme.
 
-## Runtime support
+Requires Node 22 or later, or Bun. No runtime dependencies; the cryptography is Web Crypto.
 
-- **Bun** (version pinned by `packageManager` in `package.json`): CI runs lint,
-  typecheck, tests, build and docs on Linux, macOS and Windows.
-- **Node 22 and 24** (`.nvmrc` pins 24): CI runs the tests on Linux, plus a
-  pack check.
+```sh
+npm install fishhook-ant
+```
 
-Library code may only use what both runtimes have: `node:*` modules and web
-standards. `tsconfig.json` loads only Node's types, so a `Bun.*` global fails
-the typecheck. If you need a Bun-only fast path, put it in its own module and
-point a `"bun"` condition in `exports` at it, with the plain module as the
-fallback.
+```ts
+import { Verifier, schemes, fromUtf8 } from "fishhook-ant";
+import { verifyRequest } from "fishhook-ant/http";
 
-## Tests
+const stripe = new Verifier({
+	scheme: schemes.stripe,
+	key: fromUtf8(process.env.STRIPE_WEBHOOK_SECRET!),
+	tolerance: 300,
+	rememberReplayKey: async (key) => (await redis.set(`hook:${key}`, "1", { NX: true, PX: 600_000 })) === "OK",
+});
 
-Tests are written once against `node:test` and `node:assert`, and both
-runtimes run that file unchanged:
+export async function POST(request: Request): Promise<Response> {
+	const { body } = await verifyRequest(stripe, request, { maxBodyBytes: 1_000_000 });
+	const event = JSON.parse(new TextDecoder().decode(body));
+	// ...
+	return new Response(null, { status: 204 });
+}
+```
 
-| Script | Runs |
-| --- | --- |
-| `bun run test` | both of the below, as the pre-push check should |
-| `bun run test:bun` | `bun test` |
-| `bun run test:node` | `node --test` through [tsx](https://tsx.is) |
-| `bun run check:pack` | builds, packs the tarball, installs it into a scratch project and imports it under Bun and Node |
+A refused delivery throws a `FishhookError` whose `code` says why. Answer it with a 4xx and do not run the handler.
 
-`check:pack` catches broken `exports`, `types` or `files`, which the in-repo
-tests cannot see. It skips Node when Node is not installed, except in CI.
+There are no defaults for the key, the tolerance or the replay store. Anything that loosens a check is named `unsafe*`, so `grep -rnE "unsafe[A-Z]" .` finds every loosened choice in a codebase:
 
-## Starting from it
+- `unsafeTolerance`: a timestamp window above 300 seconds.
+- `unsafeAcceptReplays: true`: accept the same delivery every time it arrives.
 
-1. Copy the directory, `git init`, then `bun install`. The `prepare` script
-   installs the git hooks and needs a git repository, so `git init` comes
-   first.
-2. Set `name`, `description`, `repository` and `keywords` in `package.json`.
-   The name is still the placeholder `@grml/lib-template`.
-3. Replace `src/greet.ts`, its re-export in `index.ts`, and
-   `tests/greet.test.ts`. Tests go under `tests/` as `*.test.ts`.
+Not included:
 
-The tasks are the scripts in `package.json`. Only `dist/` is published. The
-publish workflow ships commented out; [guides/publishing.md](guides/publishing.md)
-covers turning it on and the npm trust setup.
+- Remembering replay keys. That is your store, behind `rememberReplayKey`.
+- Running a handler once when the sender retries an event. Use mycocepurus-smithii.
+- Out-of-order events and deleted entities coming back. Use burying-beetle.
+- Twilio, SendGrid, AWS SNS, and plain shared-secret headers (Telegram, GitLab's secret token). [guides/boundaries.md](guides/boundaries.md) says why and where each goes.
 
-Commits follow Conventional Commits and `./release.sh v1.2.0` cuts a release;
-[black-garden-ants](https://github.com/Smiduweorc/black-garden-ants) explains
-both. This copy of `release.sh` is older than the one there and takes only an
-explicit version.
+## Known quirks
+
+- GitHub, Shopify and Linear sign no timestamp, so `tolerance` is refused for them and replays are caught only by `rememberReplayKey`. Keep those keys as long as you would act on a delivery at all.
+- Linear's `webhookTimestamp` is inside the JSON body. Check it yourself after verification.
+- Frameworks that parse JSON before your route runs change the bytes, and the signature fails. Read the raw body, or use `fishhook-ant/http`, which refuses a request whose body was already read.
+- The presets follow each provider's documentation as of November 2026 and have not yet been checked against a real captured delivery from every provider.
+
+## Guides
+
+- [Boundaries](guides/boundaries.md)
+- API reference: smiduweorc.github.io/fishhook-ant
+
+## Licence and lore
+
+ISC.
+
+Fishhook ants (*Polyrhachis*) carry hooked spines on their backs, and whatever grabs one gets hooked. This one exists because LLM-written tests against one of our projects sent replayed deliveries and deliveries with nonsense signatures, and the handlers accepted both.
+
+Yes, the hooks look terribly drawn, I know. It looks like they added a plane tail to it.
