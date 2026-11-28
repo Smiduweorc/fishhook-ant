@@ -1,6 +1,6 @@
 {
 	"name": "fishhook-ant",
-	"version": "0.0.0",
+	"version": "0.0.1",
 	"description": "Webhook signature verification over the raw body, for any sender's scheme: constant-time, timestamp tolerance required, replays refused. No runtime dependencies.",
 	"type": "module",
 	"sideEffects": false,
