@@ -1,6 +1,6 @@
 {
 	"$schema": "https://typedoc.org/schema.json",
-	"entryPoints": ["index.ts"],
+	"entryPoints": ["index.ts", "http.ts"],
 	"out": "docs",
 	"includeVersion": true,
 	"excludePrivate": true,
