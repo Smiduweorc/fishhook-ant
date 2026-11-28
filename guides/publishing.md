@@ -5,12 +5,11 @@ npm signs in through trusted publishing (OIDC), so there is no `NPM_TOKEN`
 secret, and the version gets a provenance statement. A staged version stays
 private until you approve it with 2FA.
 
-The workflow ships commented out. Uncomment it once `package.json` has the
-real name, then do the setup below once per package.
+Do the setup below once per package.
 
 ## Setup
 
-Uncomment `publish.yml` and push it to the default branch. GitHub only lets
+Push `publish.yml` to the default branch. GitHub only lets
 you start a workflow that is on the default branch.
 
 Create the `npm` environment the workflow runs in:
@@ -22,7 +21,11 @@ gh api -X PUT repos/<owner>/<repo>/environments/npm
 The package has to exist on npm before it can have a trusted publisher. For
 a new package, publish the first version by hand with `npm publish`
 (scoped packages also need `--access public`), then add the trusted
-publisher. It needs a 2FA code:
+publisher. That first version has no provenance statement, because only a
+run in GitHub Actions can produce one; every version the workflow publishes
+after it does. A new trusted publisher has to complete a publish within two
+days or npm expires it, so add it when the next release is ready. It needs a
+2FA code:
 
 ```
 npm trust github <package> --file publish.yml --repo <owner>/<repo> --env npm --allow-stage-publish -y --otp=<code>
@@ -52,8 +55,8 @@ the `next` dist-tag.
 - The staging step fails with `E401 Unable to authenticate` or `ENEEDAUTH
   need auth` when npm has no trusted publisher matching the run. Check
   `npm trust list <package>`: the repo, workflow file name and environment
-  must match exactly, including case. npm keeps one trusted publisher per
-  package; to change it, `npm trust revoke <package> --id=<id>` first.
+  must match exactly, including case. Remove a stale one with
+  `npm trust revoke <package> --id=<id>`.
 - Do not set `registry-url` on `actions/setup-node`. It writes a placeholder
   token into `.npmrc`, npm sends that instead of the OIDC token, and staging
   fails with `E401`.
