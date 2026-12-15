@@ -73,7 +73,7 @@
 		"@octokit/webhooks-methods": "^6.0.0",
 		"@types/node": "26.6.11",
 		"discord-interactions": "^4.4.0",
-		"eslint": "10.16.0",
+		"eslint": "10.17.0",
 		"fast-check": "^4.11.0",
 		"git-cliff": "^2.14.2",
 		"lefthook": "2.3.2",
