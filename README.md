@@ -4,7 +4,7 @@
 
 Checks that a webhook delivery was signed by its sender, over the raw body, before your handler sees it. Presets for Standard Webhooks, Stripe, Slack, Discord, GitHub, Shopify and Linear; any other sender that signs with HMAC-SHA256 or Ed25519 can be described as a scheme.
 
-Requires Node 22 or later, or Bun. No runtime dependencies; the cryptography is Web Crypto.
+Requires Node 26 or later, or Bun. No runtime dependencies; the cryptography is Web Crypto.
 
 ```sh
 npm install fishhook-ant
@@ -62,3 +62,10 @@ ISC.
 Fishhook ants (*Polyrhachis*) carry hooked spines on their backs, and whatever grabs one gets hooked. This one exists because LLM-written tests against one of our projects sent replayed deliveries and deliveries with nonsense signatures, and the handlers accepted both.
 
 Yes, the hooks look terribly drawn, I know. It looks like they added a plane tail to it.
+
+## TypeScript 7
+
+`tsc` is TypeScript 7 (the native compiler), installed as `typescript7`. The
+`typescript` name points at `@typescript/typescript6` because TypeDoc still
+loads the TypeScript 6 JavaScript API, which TypeScript 7 does not ship. Drop
+the alias once TypeDoc supports TypeScript 7.

@@ -18,16 +18,27 @@ export interface RequestOptions {
  * request whose body was already read is refused with `body-unavailable`,
  * because a framework that parsed it first may have changed it.
  */
-export async function verifyRequest(verifier: Verifier, request: Request, options: RequestOptions): Promise<Verified> {
+export async function verifyRequest(
+	verifier: Verifier,
+	request: Request,
+	options: RequestOptions,
+): Promise<Verified> {
 	if (typeof options !== "object" || options === null) {
-		throw new FishhookError("invalid-options", "options are required; maxBodyBytes has no default");
+		throw new FishhookError(
+			"invalid-options",
+			"options are required; maxBodyBytes has no default",
+		);
 	}
 	for (const key of Object.keys(options)) {
-		if (key !== "maxBodyBytes") throw new FishhookError("invalid-options", `options has an unknown key "${key}"`);
+		if (key !== "maxBodyBytes")
+			throw new FishhookError("invalid-options", `options has an unknown key "${key}"`);
 	}
 	const { maxBodyBytes } = options;
 	if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 1) {
-		throw new FishhookError("invalid-options", `maxBodyBytes must be a whole number of bytes, at least 1, received ${String(maxBodyBytes)}`);
+		throw new FishhookError(
+			"invalid-options",
+			`maxBodyBytes must be a whole number of bytes, at least 1, received ${String(maxBodyBytes)}`,
+		);
 	}
 	const body = await readBody(request, maxBodyBytes);
 	return verifier.verify({ body, headers: request.headers });
@@ -35,12 +46,19 @@ export async function verifyRequest(verifier: Verifier, request: Request, option
 
 async function readBody(request: Request, maxBodyBytes: number): Promise<Uint8Array> {
 	if (request.bodyUsed) {
-		throw new FishhookError("body-unavailable", "the request body was already read; verify before anything parses it");
+		throw new FishhookError(
+			"body-unavailable",
+			"the request body was already read; verify before anything parses it",
+		);
 	}
 	const declared = request.headers.get("content-length");
 	if (declared !== null && /^[0-9]+$/.test(declared) && Number(declared) > maxBodyBytes) {
 		await request.body?.cancel();
-		throw new FishhookError("body-too-large", `body is larger than maxBodyBytes (${maxBodyBytes})`, "content-length");
+		throw new FishhookError(
+			"body-too-large",
+			`body is larger than maxBodyBytes (${maxBodyBytes})`,
+			"content-length",
+		);
 	}
 	if (request.body === null) return new Uint8Array(0);
 
@@ -53,7 +71,10 @@ async function readBody(request: Request, maxBodyBytes: number): Promise<Uint8Ar
 		length += value.length;
 		if (length > maxBodyBytes) {
 			await reader.cancel();
-			throw new FishhookError("body-too-large", `body is larger than maxBodyBytes (${maxBodyBytes})`);
+			throw new FishhookError(
+				"body-too-large",
+				`body is larger than maxBodyBytes (${maxBodyBytes})`,
+			);
 		}
 		chunks.push(value);
 	}

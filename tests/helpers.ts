@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
-import { createHmac, generateKeyPairSync, sign as nodeSign, type KeyObject } from "node:crypto";
+import { createHmac, generateKeyPairSync, type KeyObject, sign as nodeSign } from "node:crypto";
 
 import { FishhookError, type FishhookErrorCode } from "../index.js";
 
 /** A clock the tests move by hand. No real waiting anywhere in the suite. */
-export function clock(startMs = 1_700_000_000_000): { now: () => number; set: (ms: number) => void } {
+export function clock(startMs = 1_700_000_000_000): {
+	now: () => number;
+	set: (ms: number) => void;
+} {
 	let current = startMs;
-	return { now: () => current, set: (ms: number) => { current = ms; } };
+	return {
+		now: () => current,
+		set: (ms: number) => {
+			current = ms;
+		},
+	};
 }
 
 /**
@@ -15,7 +23,10 @@ export function clock(startMs = 1_700_000_000_000): { now: () => number; set: (m
  */
 export function refusal(code: FishhookErrorCode, header?: string): (error: unknown) => true {
 	return (error: unknown) => {
-		assert.ok(error instanceof FishhookError, `expected a FishhookError, received ${String(error)}`);
+		assert.ok(
+			error instanceof FishhookError,
+			`expected a FishhookError, received ${String(error)}`,
+		);
 		assert.equal(error.code, code, error.message);
 		if (header !== undefined) assert.equal(error.header, header);
 		assert.ok(error.message.startsWith("fishhook-ant: "));
@@ -24,7 +35,11 @@ export function refusal(code: FishhookErrorCode, header?: string): (error: unkno
 }
 
 /** HMAC-SHA256 through node:crypto, independent of the Web Crypto path under test. */
-export function hmac(secret: string | Uint8Array, content: string | Uint8Array, encoding: "hex" | "base64"): string {
+export function hmac(
+	secret: string | Uint8Array,
+	content: string | Uint8Array,
+	encoding: "hex" | "base64",
+): string {
 	return createHmac("sha256", secret).update(content).digest(encoding);
 }
 

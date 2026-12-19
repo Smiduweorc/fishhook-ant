@@ -20,21 +20,22 @@
 		"dist"
 	],
 	"engines": {
-		"bun": ">=1.4.5",
-		"node": ">=22"
+		"bun": ">=1.5.0",
+		"node": ">=26"
 	},
 	"scripts": {
 		"build": "tsc",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/tsconfig.json",
-		"lint": "eslint .",
-		"lint:fix": "eslint . --fix",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
 		"test": "bun run test:bun && bun run test:node",
 		"test:bun": "bun test",
 		"test:node": "node --import tsx --test \"tests/**/*.test.ts\"",
 		"check:pack": "bun run build && scripts/pack-check.sh",
 		"docs": "typedoc",
 		"changelog": "git-cliff -o CHANGELOG.md",
-		"prepare": "lefthook install"
+		"prepare": "lefthook install",
+		"format": "biome format --write ."
 	},
 	"keywords": [
 		"webhook",
@@ -67,13 +68,12 @@
 	},
 	"packageManager": "bun@1.5.0",
 	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
 		"@commitlint/cli": "21.3.0",
 		"@commitlint/config-conventional": "21.3.0",
-		"@eslint/js": "^10.0.1",
 		"@octokit/webhooks-methods": "^6.0.0",
 		"@types/node": "26.6.12",
 		"discord-interactions": "^4.4.0",
-		"eslint": "10.17.0",
 		"fast-check": "^5.0.1",
 		"git-cliff": "^2.14.2",
 		"lefthook": "2.3.3",
@@ -81,7 +81,7 @@
 		"stripe": "^23.4.0",
 		"tsx": "^4.23.16",
 		"typedoc": "^0.28.20",
-		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.76.0"
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"typescript7": "npm:typescript@^7.1.2"
 	}
 }

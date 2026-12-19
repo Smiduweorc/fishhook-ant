@@ -1,7 +1,7 @@
 import { concat, decodeBase64, decodeHex, toHex } from "./bytes.js";
 import { FishhookError } from "./errors.js";
-import { readHeader, type HeaderSource } from "./headers.js";
-import { onlyKeys, validateScheme, type Scheme } from "./scheme.js";
+import { type HeaderSource, readHeader } from "./headers.js";
+import { onlyKeys, type Scheme, validateScheme } from "./scheme.js";
 
 /** The largest `tolerance`, in seconds: the window Stripe, Slack and Standard Webhooks recommend. */
 export const MAX_TOLERANCE = 300;
@@ -134,8 +134,16 @@ export class Verifier {
 		}
 		onlyKeys(
 			options as unknown as Record<string, unknown>,
-			["scheme", "key", "now", "tolerance", "unsafeTolerance", "rememberReplayKey", "unsafeAcceptReplays"],
-			"options"
+			[
+				"scheme",
+				"key",
+				"now",
+				"tolerance",
+				"unsafeTolerance",
+				"rememberReplayKey",
+				"unsafeAcceptReplays",
+			],
+			"options",
 		);
 		this.#literals = validateScheme(options.scheme);
 		// A private copy: a caller changing their scheme object later must not
@@ -143,10 +151,16 @@ export class Verifier {
 		this.#scheme = JSON.parse(JSON.stringify(options.scheme)) as Scheme;
 
 		if (!(options.key instanceof Uint8Array)) {
-			throw new FishhookError("invalid-options", "key must be a Uint8Array; use fromUtf8, fromHex or fromBase64");
+			throw new FishhookError(
+				"invalid-options",
+				"key must be a Uint8Array; use fromUtf8, fromHex or fromBase64",
+			);
 		}
 		if (this.#scheme.algorithm === "ed25519" && options.key.length !== 32) {
-			throw new FishhookError("invalid-options", `an Ed25519 public key is 32 bytes, received ${options.key.length}`);
+			throw new FishhookError(
+				"invalid-options",
+				`an Ed25519 public key is 32 bytes, received ${options.key.length}`,
+			);
 		}
 		if (options.key.length === 0) {
 			throw new FishhookError("invalid-options", "key is empty");
@@ -155,18 +169,24 @@ export class Verifier {
 
 		const { tolerance, unsafeTolerance } = options;
 		if (tolerance !== undefined && unsafeTolerance !== undefined) {
-			throw new FishhookError("invalid-options", "pass tolerance or unsafeTolerance, not both");
+			throw new FishhookError(
+				"invalid-options",
+				"pass tolerance or unsafeTolerance, not both",
+			);
 		}
 		if (this.#scheme.timestamp === undefined) {
 			if (tolerance !== undefined || unsafeTolerance !== undefined) {
-				throw new FishhookError("invalid-options", "this scheme signs no timestamp, so a tolerance cannot apply");
+				throw new FishhookError(
+					"invalid-options",
+					"this scheme signs no timestamp, so a tolerance cannot apply",
+				);
 			}
 			this.#toleranceMs = undefined;
 		} else if (tolerance !== undefined) {
 			if (!Number.isInteger(tolerance) || tolerance < 1 || tolerance > MAX_TOLERANCE) {
 				throw new FishhookError(
 					"invalid-options",
-					`tolerance must be whole seconds from 1 to ${MAX_TOLERANCE}, received ${String(tolerance)}; use unsafeTolerance for more`
+					`tolerance must be whole seconds from 1 to ${MAX_TOLERANCE}, received ${String(tolerance)}; use unsafeTolerance for more`,
 				);
 			}
 			this.#toleranceMs = tolerance * 1000;
@@ -174,20 +194,23 @@ export class Verifier {
 			if (!Number.isInteger(unsafeTolerance) || unsafeTolerance < 1) {
 				throw new FishhookError(
 					"invalid-options",
-					`unsafeTolerance must be whole seconds, at least 1, received ${String(unsafeTolerance)}`
+					`unsafeTolerance must be whole seconds, at least 1, received ${String(unsafeTolerance)}`,
 				);
 			}
 			this.#toleranceMs = unsafeTolerance * 1000;
 		} else {
 			throw new FishhookError(
 				"invalid-options",
-				`tolerance is required for a scheme with a timestamp; pass whole seconds up to ${MAX_TOLERANCE}`
+				`tolerance is required for a scheme with a timestamp; pass whole seconds up to ${MAX_TOLERANCE}`,
 			);
 		}
 
 		const { rememberReplayKey, unsafeAcceptReplays } = options;
 		if (rememberReplayKey !== undefined && unsafeAcceptReplays !== undefined) {
-			throw new FishhookError("invalid-options", "pass rememberReplayKey or unsafeAcceptReplays, not both");
+			throw new FishhookError(
+				"invalid-options",
+				"pass rememberReplayKey or unsafeAcceptReplays, not both",
+			);
 		}
 		if (rememberReplayKey !== undefined) {
 			if (typeof rememberReplayKey !== "function") {
@@ -199,7 +222,7 @@ export class Verifier {
 		} else {
 			throw new FishhookError(
 				"invalid-options",
-				"rememberReplayKey is required; pass unsafeAcceptReplays: true to accept a delivery every time it arrives"
+				"rememberReplayKey is required; pass unsafeAcceptReplays: true to accept a delivery every time it arrives",
 			);
 		}
 
@@ -211,11 +234,21 @@ export class Verifier {
 
 	/** Resolves with the verified delivery, or rejects with a {@link FishhookError}. */
 	async verify(delivery: Delivery): Promise<Verified> {
-		if (typeof delivery !== "object" || delivery === null || !(delivery.body instanceof Uint8Array)) {
-			throw new FishhookError("invalid-options", "verify needs { body: Uint8Array, headers }");
+		if (
+			typeof delivery !== "object" ||
+			delivery === null ||
+			!(delivery.body instanceof Uint8Array)
+		) {
+			throw new FishhookError(
+				"invalid-options",
+				"verify needs { body: Uint8Array, headers }",
+			);
 		}
 		if (typeof delivery.headers !== "object" || delivery.headers === null) {
-			throw new FishhookError("invalid-options", "verify needs { body: Uint8Array, headers }");
+			throw new FishhookError(
+				"invalid-options",
+				"verify needs { body: Uint8Array, headers }",
+			);
 		}
 		const scheme = this.#scheme;
 		const { body, headers } = delivery;
@@ -230,7 +263,7 @@ export class Verifier {
 				if (part === "timestamp") return encoder.encode(timestamp);
 				if (part === "id") return encoder.encode(id);
 				return encoder.encode(part.literal);
-			})
+			}),
 		);
 
 		const key = await this.#importKey();
@@ -243,7 +276,11 @@ export class Verifier {
 			}
 		}
 		if (matched === undefined) {
-			throw new FishhookError("bad-signature", "signature does not match", scheme.signature.header);
+			throw new FishhookError(
+				"bad-signature",
+				"signature does not match",
+				scheme.signature.header,
+			);
 		}
 
 		let signedAt: number | undefined;
@@ -251,7 +288,11 @@ export class Verifier {
 			signedAt = Number(timestamp) * (scheme.timestamp.unit === "seconds" ? 1000 : 1);
 			const skew = Math.abs(this.#now() - signedAt);
 			if (!(skew <= (this.#toleranceMs as number))) {
-				throw new FishhookError("timestamp-out-of-range", "signed timestamp is outside the tolerance", this.#timestampHeader());
+				throw new FishhookError(
+					"timestamp-out-of-range",
+					"signed timestamp is outside the tolerance",
+					this.#timestampHeader(),
+				);
 			}
 		}
 
@@ -266,47 +307,80 @@ export class Verifier {
 	#importKey(): Promise<CryptoKey> {
 		this.#key ??=
 			this.#scheme.algorithm === "ed25519"
-				? crypto.subtle.importKey("raw", this.#keyBytes, { name: "Ed25519" }, false, ["verify"])
-				: crypto.subtle.importKey("raw", this.#keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+				? crypto.subtle.importKey("raw", this.#keyBytes, { name: "Ed25519" }, false, [
+						"verify",
+					])
+				: crypto.subtle.importKey(
+						"raw",
+						this.#keyBytes,
+						{ name: "HMAC", hash: "SHA-256" },
+						false,
+						["verify"],
+					);
 		return this.#key;
 	}
 
-	#signatures(headers: HeaderSource): { candidates: Uint8Array<ArrayBuffer>[]; tagged: Map<string, string> } {
+	#signatures(headers: HeaderSource): {
+		candidates: Uint8Array<ArrayBuffer>[];
+		tagged: Map<string, string>;
+	} {
 		const format = this.#scheme.signature;
 		const name = format.header;
 		const value = readHeader(headers, name);
-		if (value === undefined) throw new FishhookError("missing-header", `${name} is missing`, name);
+		if (value === undefined)
+			throw new FishhookError("missing-header", `${name} is missing`, name);
 
 		const raw: string[] = [];
 		const tagged = new Map<string, string>();
 		if (format.format === "single") {
 			if (!value.startsWith(format.prefix)) {
-				throw new FishhookError("malformed-header", `${name} does not start with the expected prefix`, name);
+				throw new FishhookError(
+					"malformed-header",
+					`${name} does not start with the expected prefix`,
+					name,
+				);
 			}
 			raw.push(value.slice(format.prefix.length));
 		} else {
 			for (const entry of value.split(format.entrySeparator)) {
 				const at = entry.indexOf(format.tagSeparator);
-				if (at <= 0) throw new FishhookError("malformed-header", `${name} has an entry with no tag`, name);
+				if (at <= 0)
+					throw new FishhookError(
+						"malformed-header",
+						`${name} has an entry with no tag`,
+						name,
+					);
 				const tag = entry.slice(0, at);
 				const rest = entry.slice(at + format.tagSeparator.length);
 				if (tag === format.tag) {
 					raw.push(rest);
 				} else if (tagged.has(tag) && tag === this.#timestampTag()) {
-					throw new FishhookError("malformed-header", `${name} repeats the ${tag} entry`, name);
+					throw new FishhookError(
+						"malformed-header",
+						`${name} repeats the ${tag} entry`,
+						name,
+					);
 				} else if (!tagged.has(tag)) {
 					tagged.set(tag, rest);
 				}
 			}
 			if (raw.length === 0) {
-				throw new FishhookError("missing-header", `${name} has no ${format.tag} signature`, name);
+				throw new FishhookError(
+					"missing-header",
+					`${name} has no ${format.tag} signature`,
+					name,
+				);
 			}
 		}
 
 		const candidates = raw.map((text) => {
 			const bytes = format.encoding === "hex" ? decodeHex(text) : decodeBase64(text);
 			if (bytes === undefined || bytes.length === 0) {
-				throw new FishhookError("malformed-header", `${name} holds a signature that is not ${format.encoding}`, name);
+				throw new FishhookError(
+					"malformed-header",
+					`${name} holds a signature that is not ${format.encoding}`,
+					name,
+				);
 			}
 			return new Uint8Array(bytes);
 		});
@@ -328,10 +402,18 @@ export class Verifier {
 		const source = this.#scheme.timestamp;
 		if (source === undefined) return undefined;
 		const name = this.#timestampHeader();
-		const value = "header" in source ? readHeader(headers, source.header) : tagged.get(source.signatureTag);
-		if (value === undefined) throw new FishhookError("missing-header", `${name} has no timestamp`, name);
+		const value =
+			"header" in source
+				? readHeader(headers, source.header)
+				: tagged.get(source.signatureTag);
+		if (value === undefined)
+			throw new FishhookError("missing-header", `${name} has no timestamp`, name);
 		if (!TIMESTAMP.test(value)) {
-			throw new FishhookError("malformed-header", `${name} timestamp is not decimal digits`, name);
+			throw new FishhookError(
+				"malformed-header",
+				`${name} timestamp is not decimal digits`,
+				name,
+			);
 		}
 		return value;
 	}
@@ -340,9 +422,14 @@ export class Verifier {
 		const source = this.#scheme.id;
 		if (source === undefined) return undefined;
 		const value = readHeader(headers, source.header);
-		if (value === undefined) throw new FishhookError("missing-header", `${source.header} is missing`, source.header);
+		if (value === undefined)
+			throw new FishhookError("missing-header", `${source.header} is missing`, source.header);
 		if (!ID.test(value) || this.#literals.some((literal) => value.includes(literal))) {
-			throw new FishhookError("malformed-header", `${source.header} is not a valid id`, source.header);
+			throw new FishhookError(
+				"malformed-header",
+				`${source.header} is not a valid id`,
+				source.header,
+			);
 		}
 		return value;
 	}

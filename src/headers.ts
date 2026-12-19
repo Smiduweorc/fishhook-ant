@@ -19,14 +19,18 @@ export function readHeader(headers: HeaderSource, name: string): string | undefi
 	const lower = name.toLowerCase();
 	let found: string | readonly string[] | undefined;
 	let seen = false;
-	for (const [key, value] of Object.entries(headers as Record<string, string | readonly string[] | undefined>)) {
+	for (const [key, value] of Object.entries(
+		headers as Record<string, string | readonly string[] | undefined>,
+	)) {
 		if (key.toLowerCase() !== lower || value === undefined) continue;
-		if (seen) throw new FishhookError("malformed-header", `${name} was sent more than once`, name);
+		if (seen)
+			throw new FishhookError("malformed-header", `${name} was sent more than once`, name);
 		seen = true;
 		found = value;
 	}
 	if (found === undefined || typeof found === "string") return found;
 	if (found.length === 0) return undefined;
-	if (found.length > 1) throw new FishhookError("malformed-header", `${name} was sent more than once`, name);
+	if (found.length > 1)
+		throw new FishhookError("malformed-header", `${name} was sent more than once`, name);
 	return found[0];
 }

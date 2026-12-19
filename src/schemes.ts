@@ -6,7 +6,13 @@ import type { Scheme } from "./scheme.js";
  */
 export const standardWebhooks: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
-	signedContent: Object.freeze(["id", { literal: "." }, "timestamp", { literal: "." }, "body"] as const),
+	signedContent: Object.freeze([
+		"id",
+		{ literal: "." },
+		"timestamp",
+		{ literal: "." },
+		"body",
+	] as const),
 	signature: Object.freeze({
 		format: "list",
 		header: "webhook-signature",
@@ -51,8 +57,18 @@ export const stripe: Scheme = Object.freeze({
 /** Slack. Signs `v0:timestamp:body`. The key is the signing secret through `fromUtf8`. */
 export const slack: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
-	signedContent: Object.freeze([{ literal: "v0:" }, "timestamp", { literal: ":" }, "body"] as const),
-	signature: Object.freeze({ format: "single", header: "X-Slack-Signature", prefix: "v0=", encoding: "hex" } as const),
+	signedContent: Object.freeze([
+		{ literal: "v0:" },
+		"timestamp",
+		{ literal: ":" },
+		"body",
+	] as const),
+	signature: Object.freeze({
+		format: "single",
+		header: "X-Slack-Signature",
+		prefix: "v0=",
+		encoding: "hex",
+	} as const),
 	timestamp: Object.freeze({ header: "X-Slack-Request-Timestamp", unit: "seconds" } as const),
 });
 
@@ -63,7 +79,12 @@ export const slack: Scheme = Object.freeze({
 export const discord: Scheme = Object.freeze({
 	algorithm: "ed25519",
 	signedContent: Object.freeze(["timestamp", "body"] as const),
-	signature: Object.freeze({ format: "single", header: "X-Signature-Ed25519", prefix: "", encoding: "hex" } as const),
+	signature: Object.freeze({
+		format: "single",
+		header: "X-Signature-Ed25519",
+		prefix: "",
+		encoding: "hex",
+	} as const),
 	timestamp: Object.freeze({ header: "X-Signature-Timestamp", unit: "seconds" } as const),
 });
 
@@ -75,14 +96,24 @@ export const discord: Scheme = Object.freeze({
 export const github: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
 	signedContent: Object.freeze(["body"] as const),
-	signature: Object.freeze({ format: "single", header: "X-Hub-Signature-256", prefix: "sha256=", encoding: "hex" } as const),
+	signature: Object.freeze({
+		format: "single",
+		header: "X-Hub-Signature-256",
+		prefix: "sha256=",
+		encoding: "hex",
+	} as const),
 });
 
 /** Shopify. Signs the body only. The key is the app's client secret through `fromUtf8`. */
 export const shopify: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
 	signedContent: Object.freeze(["body"] as const),
-	signature: Object.freeze({ format: "single", header: "X-Shopify-Hmac-SHA256", prefix: "", encoding: "base64" } as const),
+	signature: Object.freeze({
+		format: "single",
+		header: "X-Shopify-Hmac-SHA256",
+		prefix: "",
+		encoding: "base64",
+	} as const),
 });
 
 /**
@@ -93,5 +124,10 @@ export const shopify: Scheme = Object.freeze({
 export const linear: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
 	signedContent: Object.freeze(["body"] as const),
-	signature: Object.freeze({ format: "single", header: "Linear-Signature", prefix: "", encoding: "hex" } as const),
+	signature: Object.freeze({
+		format: "single",
+		header: "Linear-Signature",
+		prefix: "",
+		encoding: "hex",
+	} as const),
 });

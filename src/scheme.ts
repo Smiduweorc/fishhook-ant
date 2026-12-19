@@ -72,7 +72,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** A misspelled key is a refusal naming it, never a silently ignored field. */
-export function onlyKeys(value: Record<string, unknown>, allowed: readonly string[], where: string): void {
+export function onlyKeys(
+	value: Record<string, unknown>,
+	allowed: readonly string[],
+	where: string,
+): void {
 	for (const key of Object.keys(value)) {
 		if (!allowed.includes(key)) fail(`${where} has an unknown key "${key}"`);
 	}
@@ -93,7 +97,8 @@ function encoding(value: unknown, where: string): void {
 }
 
 function unit(value: unknown, where: string): void {
-	if (value !== "seconds" && value !== "milliseconds") fail(`${where} must be "seconds" or "milliseconds"`);
+	if (value !== "seconds" && value !== "milliseconds")
+		fail(`${where} must be "seconds" or "milliseconds"`);
 }
 
 /**
@@ -106,7 +111,7 @@ export function validateScheme(scheme: unknown): readonly string[] {
 	onlyKeys(scheme, ["algorithm", "signedContent", "signature", "timestamp", "id"], "scheme");
 
 	if (scheme.algorithm !== "hmac-sha256" && scheme.algorithm !== "ed25519") {
-		fail("scheme.algorithm must be \"hmac-sha256\" or \"ed25519\"");
+		fail('scheme.algorithm must be "hmac-sha256" or "ed25519"');
 	}
 
 	const signature = scheme.signature;
@@ -114,12 +119,13 @@ export function validateScheme(scheme: unknown): readonly string[] {
 	if (signature.format === "single") {
 		onlyKeys(signature, ["format", "header", "prefix", "encoding"], "scheme.signature");
 		headerName(signature.header, "scheme.signature.header");
-		if (typeof signature.prefix !== "string") fail("scheme.signature.prefix must be a string; pass \"\" for none");
+		if (typeof signature.prefix !== "string")
+			fail('scheme.signature.prefix must be a string; pass "" for none');
 	} else if (signature.format === "list") {
 		onlyKeys(
 			signature,
 			["format", "header", "entrySeparator", "tagSeparator", "tag", "encoding"],
-			"scheme.signature"
+			"scheme.signature",
 		);
 		headerName(signature.header, "scheme.signature.header");
 		const entry = nonEmpty(signature.entrySeparator, "scheme.signature.entrySeparator");
@@ -129,7 +135,7 @@ export function validateScheme(scheme: unknown): readonly string[] {
 		}
 		nonEmpty(signature.tag, "scheme.signature.tag");
 	} else {
-		fail("scheme.signature.format must be \"single\" or \"list\"");
+		fail('scheme.signature.format must be "single" or "list"');
 	}
 	encoding(signature.encoding, "scheme.signature.encoding");
 
@@ -138,9 +144,11 @@ export function validateScheme(scheme: unknown): readonly string[] {
 		if (!isObject(timestamp)) fail("scheme.timestamp must be an object");
 		if ("signatureTag" in timestamp) {
 			onlyKeys(timestamp, ["signatureTag", "unit"], "scheme.timestamp");
-			if (signature.format !== "list") fail("scheme.timestamp.signatureTag needs a list signature format");
+			if (signature.format !== "list")
+				fail("scheme.timestamp.signatureTag needs a list signature format");
 			const tag = nonEmpty(timestamp.signatureTag, "scheme.timestamp.signatureTag");
-			if (tag === signature.tag) fail("scheme.timestamp.signatureTag must differ from scheme.signature.tag");
+			if (tag === signature.tag)
+				fail("scheme.timestamp.signatureTag must differ from scheme.signature.tag");
 		} else {
 			onlyKeys(timestamp, ["header", "unit"], "scheme.timestamp");
 			headerName(timestamp.header, "scheme.timestamp.header");
@@ -165,15 +173,19 @@ export function validateScheme(scheme: unknown): readonly string[] {
 			onlyKeys(part, ["literal"], "a scheme.signedContent literal");
 			literals.push(nonEmpty(part.literal, "a scheme.signedContent literal"));
 		} else {
-			fail("scheme.signedContent parts are \"id\", \"timestamp\", \"body\" or { literal }");
+			fail('scheme.signedContent parts are "id", "timestamp", "body" or { literal }');
 		}
 	}
 	if (count.body !== 1) fail("scheme.signedContent must contain body exactly once");
 	if (count.timestamp !== (timestamp === undefined ? 0 : 1)) {
-		fail("scheme.signedContent must contain timestamp exactly once when scheme.timestamp is set, and never otherwise");
+		fail(
+			"scheme.signedContent must contain timestamp exactly once when scheme.timestamp is set, and never otherwise",
+		);
 	}
 	if (count.id !== (id === undefined ? 0 : 1)) {
-		fail("scheme.signedContent must contain id exactly once when scheme.id is set, and never otherwise");
+		fail(
+			"scheme.signedContent must contain id exactly once when scheme.id is set, and never otherwise",
+		);
 	}
 	return literals;
 }

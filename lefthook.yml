@@ -5,8 +5,8 @@ pre-commit:
     parallel: true
     commands:
         lint:
-            glob: "*.{js,mjs,cjs,ts,tsx}"
-            run: bunx eslint {staged_files}
+            glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc}"
+            run: bunx biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
 
 commit-msg:
     commands:
