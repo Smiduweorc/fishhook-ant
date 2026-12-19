@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-19
+
+### Bug Fixes
+
+- Regen bun lock file
+
+### Miscellaneous Tasks
+
+- Bump actions/setup-node from 7.1.0 to 7.2.0
+- Bump lefthook from 2.2.4 to 2.3.1
+- Bump standardwebhooks from 1.3.0 to 1.4.2
+- Bump lefthook from 2.3.1 to 2.3.2
+- Bump typescript-eslint from 8.74.0 to 8.75.0
+- Bump stripe from 23.2.0 to 23.3.0
+- Bump @types/node from 26.6.11 to 26.6.12
+- Bump eslint from 10.16.0 to 10.17.0
+
 ## [0.0.1] - 2026-11-28
 
 ### Documentation
