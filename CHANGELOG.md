@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 - Bump stripe from 23.2.0 to 23.3.0
 - Bump @types/node from 26.6.11 to 26.6.12
 - Bump eslint from 10.16.0 to 10.17.0
+- [**breaking**] Bumped deps, including to latest ts major
 
 ## [0.0.1] - 2026-11-28
 
