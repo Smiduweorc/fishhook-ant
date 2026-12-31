@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-31
+
+### Bug Fixes
+
+- List every breaking change
+
+### Documentation
+
+- Move the TypeScript 7 tooling note to CONTRIBUTING.md
+- Show how to recover when a handler fails or crashes
+- Say that a Redis failover can run a handler twice
+- Say that the GitHub preset was checked against real deliveries
+
+### Features
+
+- Check the branch, lint and tests before a release
+- Tell apart deliveries that have the same body
+
+### Miscellaneous Tasks
+
+- Bump actions/upload-pages-artifact to 5.0.1
+- Check the files shared with npmPackageTemplate
+- Sync release.sh with npmPackageTemplate
+- Run the tests when the README or a guide changes
+
+### Testing
+
+- Check the Slack preset against the example in Slack's documentation
+
 ## [0.3.0] - 2026-12-19
 
 ### Miscellaneous Tasks
