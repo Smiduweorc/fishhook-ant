@@ -103,6 +103,7 @@ between them and `GET` returns nothing.
 
 - It takes longer than the "busy" time and another copy arrives.
 - The process dies after the work, but before "done" is saved.
+- Redis fails over to a replica that had not received the key yet.
 - The work succeeds and saving "done" fails. The example then throws, so the
   sender tries again.
 
