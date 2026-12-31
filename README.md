@@ -98,6 +98,8 @@ Not included:
 - [Boundaries](guides/boundaries.md)
 - API reference: smiduweorc.github.io/fishhook-ant
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Licence and lore
 
 ISC.
