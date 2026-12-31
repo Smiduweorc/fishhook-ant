@@ -176,7 +176,10 @@ function gate(): { opened: Promise<void>; open: () => void; fail: (error: Error)
 
 /** Waits until the handler has started `count` times. */
 async function started(server: Server, count: number): Promise<void> {
-	for (let i = 0; i < 1000 && server.runs < count; i++) {
+	// Web Crypto runs on another thread, so this waits by time and not by turns of
+	// the event loop. performance.now() because the tests replace Date.
+	const deadline = performance.now() + 4_000;
+	while (server.runs < count && performance.now() < deadline) {
 		await new Promise((resolve) => setImmediate(resolve));
 	}
 	assert.equal(server.runs, count);
