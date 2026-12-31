@@ -37,7 +37,7 @@ jobs:
 
       # Fails on a broken link or an unresolved reference: typedoc.json sets
       # treatWarningsAsErrors. On a pull request this is the whole job, since
-      # the test matrix skips markdown-only changes.
+      # the test matrix skips most markdown-only changes.
       - name: Build the site
         run: bun run docs
 

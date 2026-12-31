@@ -3,12 +3,19 @@ name: CI
 on:
   push:
     branches: [master, dev]
-    paths-ignore:
-      - "**.md"
+    paths:
+      - "**"
+      - "!**.md"
+      # The tests run the examples in these.
+      - "README.md"
+      - "guides/**"
   pull_request:
     branches: [master]
-    paths-ignore:
-      - "**.md"
+    paths:
+      - "**"
+      - "!**.md"
+      - "README.md"
+      - "guides/**"
   workflow_dispatch:
 
 # Cancel superseded runs on the same ref to save CI minutes.
