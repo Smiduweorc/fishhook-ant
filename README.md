@@ -90,7 +90,7 @@ Not included:
 - Shopify sends the topic only in a header it does not sign. If one route takes several topics, set `replayKeyHeader`, or two topics with the same body count as one delivery. See [guides/retries.md](guides/retries.md).
 - Linear's `webhookTimestamp` is inside the JSON body. Check it yourself after verification.
 - Frameworks that parse JSON before your route runs change the bytes, and the signature fails. Read the raw body, or use `fishhook-ant/http`, which refuses a request whose body was already read.
-- The presets follow each provider's documentation as of November 2026 and have not yet been checked against a real captured delivery from any provider.
+- The presets follow each provider's documentation as of November 2026 and only GitHub's has been checked against real deliveries. The others have not.
 
 ## Guides
 

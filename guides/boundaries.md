@@ -113,6 +113,7 @@ project: a replayed delivery and a nonsense signature.
 ## Open questions
 
 - Each preset follows provider documentation and third-party guides read on
-  2026-11-29, cross-checked as above. None has been run against a real
-  captured delivery yet.
+  2026-11-29, cross-checked as above. Only `schemes.github` has been run
+  against real deliveries: nine on 2026-12-31, for ping, push, issue and comment
+  events, sent as JSON and as a form. A redelivery from GitHub was not tested.
 - `schemes.standardWebhooks` has not been tried against a GitLab delivery.
