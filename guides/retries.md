@@ -145,9 +145,34 @@ always new. Shopify says its signature can change between retries, and Linear
 does not say. To handle a retried event once, use an ID from the signed body,
 such as `id` in a Stripe event.
 
-For the three senders without a timestamp, the key depends only on the body and
-the secret. Two deliveries with the same body count as one, even if an unsigned
-header such as `X-Shopify-Topic` differs.
+## Different events with the same body
+
+For GitHub, Shopify and Linear the replay key depends only on the body and the
+secret, so two deliveries with the same body count as one. Shopify names the
+topic only in the `X-Shopify-Topic` header. If one route takes several topics
+and two of them send the same body, the second is refused as `replayed` and its
+event is lost.
+
+`replayKeyHeader` makes the topic part of the replay key:
+
+```ts
+import { fromUtf8, type RememberReplayKey, schemes, Verifier } from "fishhook-ant";
+
+declare const rememberReplayKey: RememberReplayKey; // as in the example above
+
+const shopify = new Verifier({
+	scheme: schemes.shopify,
+	key: fromUtf8(process.env.SHOPIFY_CLIENT_SECRET!),
+	rememberReplayKey,
+	replayKeyHeader: { name: "X-Shopify-Topic", values: ["orders/create", "orders/updated"] },
+});
+```
+
+A delivery with a topic that is not listed is refused as `malformed-header`.
+The signature does not cover the topic, so someone who captured a delivery can
+send it again under another listed topic. It is accepted once for each, so list
+only the topics the route handles. If that is too many, give each topic its own
+route and list one topic there.
 
 ## With mycocepurus-smithii
 
@@ -172,7 +197,7 @@ const ledger = new Ledger<null>({
 	store: new MemoryStore({ maxEntries: 10_000 }), // for one process and for tests
 	retainFor: 30 * 24 * 60 * 60 * 1000, // how long "done" is kept
 	leaseFor: 60_000, // how long "busy" is kept: longer than your slowest handler
-	maxKeyLength: 128, // a replay key is 64 characters, or 128 with Ed25519
+	maxKeyLength: 128, // a replay key is 64 characters, or 128 with Ed25519; replayKeyHeader adds to it
 	shouldStore: storeAnything,
 });
 

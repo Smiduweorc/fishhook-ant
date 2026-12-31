@@ -82,7 +82,7 @@ export function onlyKeys(
 	}
 }
 
-function headerName(value: unknown, where: string): string {
+export function headerName(value: unknown, where: string): string {
 	if (typeof value !== "string" || !TOKEN.test(value)) fail(`${where} must be a header name`);
 	return value;
 }

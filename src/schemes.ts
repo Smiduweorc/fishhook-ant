@@ -104,7 +104,11 @@ export const github: Scheme = Object.freeze({
 	} as const),
 });
 
-/** Shopify. Signs the body only. The key is the app's client secret through `fromUtf8`. */
+/**
+ * Shopify. Signs the body only. The key is the app's client secret through
+ * `fromUtf8`. The topic is in the unsigned `X-Shopify-Topic` header: if one
+ * route takes several topics, set `replayKeyHeader`.
+ */
 export const shopify: Scheme = Object.freeze({
 	algorithm: "hmac-sha256",
 	signedContent: Object.freeze(["body"] as const),

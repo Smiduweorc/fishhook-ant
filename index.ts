@@ -18,6 +18,7 @@ export type {
 	Delivery,
 	RememberReplayKey,
 	ReplayChoice,
+	ReplayKeyHeader,
 	ToleranceChoice,
 	Verified,
 	VerifierOptions,

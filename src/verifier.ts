@@ -1,7 +1,7 @@
 import { concat, decodeBase64, decodeHex, toHex } from "./bytes.js";
 import { FishhookError } from "./errors.js";
 import { type HeaderSource, readHeader } from "./headers.js";
-import { onlyKeys, type Scheme, validateScheme } from "./scheme.js";
+import { headerName, onlyKeys, type Scheme, validateScheme } from "./scheme.js";
 
 /** The largest `tolerance`, in seconds: the window Stripe, Slack and Standard Webhooks recommend. */
 export const MAX_TOLERANCE = 300;
@@ -71,6 +71,28 @@ export type ReplayChoice =
 			rememberReplayKey?: never;
 	  };
 
+/**
+ * A header that becomes part of the replay key, with the values you accept.
+ *
+ * Set it when the sender can send one body for several events and names the
+ * event only in a header, as Shopify does with `X-Shopify-Topic`. Without it,
+ * the second of those deliveries is refused as `replayed`.
+ *
+ * The header is not signed, so whoever captured a delivery can change it. That
+ * is why the values are a list: the same body is accepted at most once for each
+ * of them. List only the events this route handles.
+ */
+export interface ReplayKeyHeader {
+	/** The header's name, in any case. */
+	name: string;
+	/**
+	 * Accepted values, compared exactly. A delivery with another value is
+	 * refused as `malformed-header`, and one without the header as
+	 * `missing-header`.
+	 */
+	values: readonly string[];
+}
+
 /** Everything a {@link Verifier} needs. Nothing is defaulted except the clock. */
 export type VerifierOptions = {
 	/** How the sender signs. A preset from `schemes`, or your own. */
@@ -81,6 +103,8 @@ export type VerifierOptions = {
 	 * comment says which.
 	 */
 	key: Uint8Array;
+	/** Tells apart deliveries that have the same body. See {@link ReplayKeyHeader}. */
+	replayKeyHeader?: ReplayKeyHeader;
 	/** Milliseconds since the epoch. Defaults to `Date.now`. */
 	now?: () => number;
 } & ToleranceChoice &
@@ -95,7 +119,8 @@ export interface Verified {
 	/** The signed timestamp in milliseconds since the epoch, for schemes that sign one. */
 	signedAt: number | undefined;
 	/**
-	 * The verified signature as lowercase hex. The same delivery always gives
+	 * The verified signature as lowercase hex, followed by `:` and the header's
+	 * value when `replayKeyHeader` is set. The same delivery always gives
 	 * the same key and a forger cannot produce a second valid one for it, so
 	 * this is what to deduplicate on. A delivery ID that is not signed can be
 	 * changed by whoever replays it.
@@ -114,7 +139,31 @@ export interface Delivery {
 
 const TIMESTAMP = /^[0-9]{1,16}$/;
 const ID = /^[\x21-\x7e]{1,256}$/;
+const HEADER_VALUE = /^[\x21-\x7e]{1,256}$/;
 const encoder = new TextEncoder();
+
+function replayKeyHeader(
+	value: ReplayKeyHeader | undefined,
+): { name: string; values: ReadonlySet<string> } | undefined {
+	if (value === undefined) return undefined;
+	if (typeof value !== "object" || value === null) {
+		throw new FishhookError("invalid-options", "replayKeyHeader must be { name, values }");
+	}
+	onlyKeys(value as unknown as Record<string, unknown>, ["name", "values"], "replayKeyHeader");
+	const name = headerName(value.name, "replayKeyHeader.name");
+	const { values } = value;
+	if (
+		!Array.isArray(values) ||
+		values.length === 0 ||
+		!values.every((item) => typeof item === "string" && HEADER_VALUE.test(item))
+	) {
+		throw new FishhookError(
+			"invalid-options",
+			"replayKeyHeader.values must list at least one value, each 1 to 256 printable ASCII characters without spaces",
+		);
+	}
+	return { name, values: new Set(values) };
+}
 
 /**
  * Verifies deliveries from one sender with one key. Construct it once, next to
@@ -131,6 +180,7 @@ const encoder = new TextEncoder();
  * | timestamp and id present and well formed | `missing-header`, `malformed-header` |
  * | one candidate signature verifies over the signed bytes | `bad-signature` |
  * | signed timestamp within the tolerance, edges included | `timestamp-out-of-range` |
+ * | `replayKeyHeader`, when set, has a listed value | `missing-header`, `malformed-header` |
  * | `rememberReplayKey` says the key is new | `replayed` |
  *
  * The signature is checked before the timestamp so that a forged delivery is
@@ -143,6 +193,7 @@ export class Verifier {
 	readonly #keyBytes: Uint8Array<ArrayBuffer>;
 	readonly #toleranceMs: number | undefined;
 	readonly #remember: RememberReplayKey | undefined;
+	readonly #replayKeyHeader: { name: string; values: ReadonlySet<string> } | undefined;
 	readonly #now: () => number;
 	#key: Promise<CryptoKey> | undefined;
 
@@ -160,6 +211,7 @@ export class Verifier {
 				"unsafeTolerance",
 				"rememberReplayKey",
 				"unsafeAcceptReplays",
+				"replayKeyHeader",
 			],
 			"options",
 		);
@@ -244,6 +296,8 @@ export class Verifier {
 			);
 		}
 
+		this.#replayKeyHeader = replayKeyHeader(options.replayKeyHeader);
+
 		if (options.now !== undefined && typeof options.now !== "function") {
 			throw new FishhookError("invalid-options", "now must be a function");
 		}
@@ -314,12 +368,29 @@ export class Verifier {
 			}
 		}
 
-		const replayKey = toHex(matched);
+		const replayKey = toHex(matched) + this.#replayKeySuffix(headers);
 		if (this.#remember !== undefined && !(await this.#remember(replayKey))) {
 			throw new FishhookError("replayed", "this delivery was already accepted");
 		}
 
 		return { body, id, signedAt, replayKey };
+	}
+
+	#replayKeySuffix(headers: HeaderSource): string {
+		const source = this.#replayKeyHeader;
+		if (source === undefined) return "";
+		const { name, values } = source;
+		const value = readHeader(headers, name);
+		if (value === undefined)
+			throw new FishhookError("missing-header", `${name} is missing`, name);
+		if (!values.has(value)) {
+			throw new FishhookError(
+				"malformed-header",
+				`${name} is not one of replayKeyHeader.values`,
+				name,
+			);
+		}
+		return `:${value}`;
 	}
 
 	#importKey(): Promise<CryptoKey> {

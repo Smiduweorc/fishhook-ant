@@ -87,6 +87,7 @@ Not included:
 ## Known quirks
 
 - GitHub, Shopify and Linear sign no timestamp, so `tolerance` is refused for them and replays are caught only by `rememberReplayKey`. Once a key expires from your store, anyone who captured that delivery can send it again and it is accepted. Keep these keys much longer than 10 minutes, and at least until the sender has stopped retrying.
+- Shopify sends the topic only in a header it does not sign. If one route takes several topics, set `replayKeyHeader`, or two topics with the same body count as one delivery. See [guides/retries.md](guides/retries.md).
 - Linear's `webhookTimestamp` is inside the JSON body. Check it yourself after verification.
 - Frameworks that parse JSON before your route runs change the bytes, and the signature fails. Read the raw body, or use `fishhook-ant/http`, which refuses a request whose body was already read.
 - The presets follow each provider's documentation as of November 2026 and have not yet been checked against a real captured delivery from any provider.

@@ -62,7 +62,9 @@ one pass. So describing your own scheme needs no opt-in.
 
 The replay key is the verified signature. A delivery ID that is not signed
 (GitHub's `X-GitHub-Delivery`, Shopify's webhook ID) is never used for this:
-whoever replays a delivery can change it.
+whoever replays a delivery can change it. `replayKeyHeader` adds an unsigned
+header to the key only when its value is on the caller's list, so a changed
+header gets a captured delivery accepted at most once for each value.
 
 Every option that loosens a check is named `unsafe*`, so one search finds
 every loosened choice in a codebase:
