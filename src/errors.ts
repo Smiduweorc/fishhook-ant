@@ -1,9 +1,15 @@
 /**
  * Why a delivery or a configuration was refused.
  *
- * `invalid-options` is a bad constructor argument and belongs in your code.
- * `body-unavailable` and `body-too-large` come from the HTTP adapter. The rest
- * are about the delivery: answer them with a 4xx and do not run the handler.
+ * `invalid-options` is a bad argument to the constructor, `verify`,
+ * `verifyRequest` or a key helper such as `fromHex`. It is a mistake in your
+ * code, so let it throw. For every other code, do not run the handler.
+ *
+ * `replayed` means `rememberReplayKey` returned `false`. If it does that only
+ * for deliveries your handler finished, answer with a 2xx, or the sender may
+ * keep sending. Answer the rest with a 4xx. `body-unavailable` and
+ * `body-too-large` come from `verifyRequest`; `body-unavailable` usually means
+ * something in your code read the body first.
  */
 export type FishhookErrorCode =
 	| "invalid-options"

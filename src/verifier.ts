@@ -7,17 +7,30 @@ import { onlyKeys, type Scheme, validateScheme } from "./scheme.js";
 export const MAX_TOLERANCE = 300;
 
 /**
- * Called once per verified delivery with its replay key. Record the key and
- * return `true` if it was not already recorded, `false` if it was. This MUST
- * be one atomic operation (`SET key 1 NX PX ...` in Redis, `INSERT ... ON
- * CONFLICT DO NOTHING` in Postgres, with the row count as the answer), or two
- * copies of a replay arriving together both pass.
+ * Called once per verified delivery with its replay key, before your handler
+ * runs. Record the key and return `true` if it is new, or `false` if your
+ * handler already finished this delivery, which is then refused as `replayed`.
  *
- * Keep keys for at least twice the tolerance for a scheme with a timestamp.
- * For a scheme without one, a captured delivery can be replayed at any time,
- * so keep them as long as you would act on the delivery at all.
+ * Recording the key and learning whether it was new MUST be one atomic
+ * operation, or two copies arriving together both pass. In Redis that is
+ * `SET key value NX GET PX ...`. In Postgres, `INSERT ... ON CONFLICT DO NOTHING`
+ * is not enough: an expired row still conflicts, so after a crash every resend
+ * is refused. Use `ON CONFLICT (key) DO UPDATE ... WHERE hooks.expires_at <=
+ * now()`, with your table's name for `hooks`.
  *
  * If it throws, the error is rethrown unchanged and the delivery is refused.
+ * Throw your own error for a key whose handler is still running, and answer it
+ * with a 503. After the handler, mark the key as done, or delete it if the
+ * handler failed. The README has this as a complete example.
+ *
+ * How long to keep a finished key:
+ *
+ * - For a scheme with a timestamp, at least twice the tolerance. A timestamp
+ *   may be that far behind or ahead of your clock, so one delivery can pass
+ *   for that long.
+ * - For a scheme without one, a delivery is accepted again as soon as its key
+ *   is gone, however old it is. Keep the key at least until the sender has
+ *   stopped retrying, and longer if an old delivery could still do harm.
  */
 export type RememberReplayKey = (replayKey: string) => Promise<boolean>;
 
@@ -51,6 +64,8 @@ export type ReplayChoice =
 			/**
 			 * Accept a valid delivery however many times it arrives. For a scheme
 			 * without a timestamp, a delivery captured once is accepted forever.
+			 * Use it only if something after `verify` refuses repeats, such as a
+			 * mycocepurus-smithii ledger, or if repeats do no harm.
 			 */
 			unsafeAcceptReplays: true;
 			rememberReplayKey?: never;
@@ -84,6 +99,9 @@ export interface Verified {
 	 * the same key and a forger cannot produce a second valid one for it, so
 	 * this is what to deduplicate on. A delivery ID that is not signed can be
 	 * changed by whoever replays it.
+	 *
+	 * After your handler, mark this key as done in your store, or delete it if
+	 * the handler failed; see {@link RememberReplayKey}.
 	 */
 	replayKey: string;
 }

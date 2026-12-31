@@ -9,8 +9,10 @@ export type HeaderSource =
 	| Readonly<Record<string, string | readonly string[] | undefined>>;
 
 /**
- * One header's value, `undefined` when absent. A header sent more than once
- * is refused: two signatures or two timestamps is not something to pick from.
+ * One header's value, `undefined` when absent. In a plain object, a header sent
+ * more than once is refused. A Fetch `Headers` has already joined the copies
+ * with a comma, so they arrive here as one value and the scheme's own parsing
+ * decides: a Stripe header sent twice still parses, a GitHub one is malformed.
  */
 export function readHeader(headers: HeaderSource, name: string): string | undefined {
 	if (typeof headers.get === "function") {

@@ -29,8 +29,10 @@ The providers checked so far differ in four ways:
 | Shopify | HMAC-SHA256 | `body` | `X-Shopify-Hmac-SHA256` | base64 |
 | Linear | HMAC-SHA256 | `body` | `Linear-Signature` | hex |
 
-GitLab's signing token uses the Standard Webhooks header format. Both
-algorithms are in Web Crypto, so the package needs no dependency for them.
+GitLab's signing token follows Standard Webhooks, according to
+[GitLab's documentation](https://docs.gitlab.com/user/project/integrations/webhooks/),
+so use `schemes.standardWebhooks` for it. Both algorithms are in Web Crypto, so
+the package needs no dependency for them.
 
 A scheme is: the algorithm, a template for the signed bytes built from
 named parts (`id`, `timestamp`, `body`, literal separators), where each part
@@ -84,7 +86,8 @@ signature header is a refusal, and HMAC-SHA1 is not accepted.
 | Plain shared-secret headers (Telegram, GitLab's legacy token) | They are a password, not a signature, and cover no bytes. Compare them yourself in constant time |
 | Signatures needing a downloaded certificate (AWS SNS) | Fetching keys over the network is not this package's job. Use the provider's SDK |
 | Timestamps inside the signed body (Linear's `webhookTimestamp`) | The package does not parse payloads. Check the field after verification |
-| Storing replay keys | Your store, behind `rememberReplayKey` (`SET NX` in Redis, `INSERT ... ON CONFLICT DO NOTHING` in Postgres) |
+| Storing replay keys, choosing how long to keep them, and changing or deleting one when your handler finishes or fails | Your store, behind `rememberReplayKey`. [Retries and failed handlers](retries.md) has the code |
+| Choosing the HTTP response | Your route. The README says which codes get a 2xx, 4xx or 5xx |
 | Running a handler once per event when the sender retries it | mycocepurus-smithii |
 | Out-of-order events, stale updates, deleted entities coming back | burying-beetle |
 | Retries and timeouts | firefly |
@@ -109,5 +112,4 @@ project: a replayed delivery and a nonsense signature.
 - Each preset follows provider documentation and third-party guides read on
   2026-11-29, cross-checked as above. None has been run against a real
   captured delivery yet.
-- GitLab's signing token is said to use the Standard Webhooks header format.
-  There is no preset until that is confirmed against GitLab's own docs.
+- `schemes.standardWebhooks` has not been tried against a GitLab delivery.
