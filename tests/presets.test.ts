@@ -215,6 +215,30 @@ test("github: the SHA-1 header alone is missing-header; it is never read", async
 // Slack, Shopify, Linear: no first-party verifier to cross-check, so these
 // follow each provider's documented formula through node:crypto.
 
+// The worked example from Slack's documentation, with its own signature:
+// https://docs.slack.dev/authentication/verifying-requests-from-slack
+test("slack: the documented example verifies", async () => {
+	const signedAt = 1_531_420_618;
+	const example = utf8(
+		"token=xyzz0WbapA4vBCDEFasx0q6G&team_id=T1DC2JH3J&team_domain=testteamnow&channel_id=G8PSS9T3V&channel_name=foobar&user_id=U2CERLKJA&user_name=roadrunner&command=%2Fwebhook-collect&text=&response_url=https%3A%2F%2Fhooks.slack.com%2Fcommands%2FT1DC2JH3J%2F397700885554%2F96rGlfmibIGlgcZRskXaIFfN&trigger_id=398738663015.47445629121.803a0bc887a14d10d2c447fce8b6703c",
+	);
+	const verifier = new Verifier({
+		scheme: schemes.slack,
+		key: fromUtf8("8f742231b10e8888abcd99yyyzzz85a5"),
+		tolerance: 300,
+		unsafeAcceptReplays: true,
+		now: () => signedAt * 1000,
+	});
+	await verifier.verify({
+		body: example,
+		headers: {
+			"x-slack-request-timestamp": String(signedAt),
+			"x-slack-signature":
+				"v0=a2114d57b48eac39b9ad189dd8316235a7b4a8d21a10bd27519666489c69b503",
+		},
+	});
+});
+
 test("slack: v0:timestamp:body, hex, with the v0= prefix", async () => {
 	const secret = "8f742231b10e8888abcd99yyyzzz85a5";
 	const sig = `v0=${hmac(secret, `v0:${T}:${payload}`, "hex")}`;

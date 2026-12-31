@@ -106,7 +106,8 @@ providers' own libraries (`stripe`, `standardwebhooks`, `discord-interactions`,
 `@octokit/webhooks-methods`) and against the worked examples in the Standard
 Webhooks specification and GitHub's documentation. Slack, Shopify and Linear
 have no first-party verifier to check against; their tests follow each
-documented formula. `tests/origin.test.ts` holds the two cases from our
+documented formula, and Slack's also runs the signed example in its
+documentation. `tests/origin.test.ts` holds the two cases from our
 project: a replayed delivery and a nonsense signature.
 
 ## Open questions
